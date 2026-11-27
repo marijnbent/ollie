@@ -86,10 +86,14 @@ struct TextInjectionTests {
             ">fi", in: "Different", selectedRange: NSRange(location: 9, length: 0)) == nil)
         precondition(TextReplacementPolicy.triggerRange(
             ">fi", in: ">fi", selectedRange: NSRange(location: 0, length: 3)) == nil)
-        precondition(TextReplacementPolicy.valueWithoutTrigger(
-            ">ma", in: "to >Ma end", selectedRange: NSRange(location: 6, length: 0)) == "to  end")
-        precondition(TextReplacementPolicy.valueWithoutTrigger(
-            ">ma", in: ">m", selectedRange: NSRange(location: 2, length: 0)) == nil)
+        precondition(TextReplacementPolicy.value(
+            replacingTrigger: ">ma", with: "", in: "to >Ma end", selectedRange: NSRange(location: 6, length: 0))
+            == "to  end")
+        precondition(TextReplacementPolicy.value(
+            replacingTrigger: ">ma", with: "me@x.nl", in: "to >Ma end", selectedRange: NSRange(location: 6, length: 0))
+            == "to me@x.nl end")
+        precondition(TextReplacementPolicy.value(
+            replacingTrigger: ">ma", with: "", in: ">m", selectedRange: NSRange(location: 2, length: 0)) == nil)
 
         let queue = DeliveryQueue()
         var deliveries: [Int] = []

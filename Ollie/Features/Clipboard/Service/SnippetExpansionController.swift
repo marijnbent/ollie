@@ -38,6 +38,7 @@ final class SnippetExpansionController {
     private var selectedIndex = 0
     private var hasNavigatedSuggestions = false
     private var openingTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
     private var openingCaretRect: CGRect?
     private var activationObserver: NotificationToken?
     private var sessionAnchorRect: CGRect?
@@ -188,14 +189,12 @@ final class SnippetExpansionController {
         case 125: // Down
             guard hasSuggestions else { return false }
             hasNavigatedSuggestions = true
-            selectedIndex = min(selectedIndex + 1, suggestions.count - 1)
-            refreshSuggestions()
+            selectSuggestion(at: min(selectedIndex + 1, suggestions.count - 1))
             return true
         case 126: // Up
             guard hasSuggestions else { return false }
             hasNavigatedSuggestions = true
-            selectedIndex = max(selectedIndex - 1, 0)
-            refreshSuggestions()
+            selectSuggestion(at: max(selectedIndex - 1, 0))
             return true
         case 36 where draftContent != nil, 48 where draftContent != nil: // Return, Tab
             return commitDraft(postEvent: postEvent)
@@ -295,8 +294,11 @@ final class SnippetExpansionController {
         return false
     }
 
+    /// Keys and AX notifications arrive in bursts; one refresh reads the state they leave behind.
     private func refreshSuggestionsAsync() {
-        Task { @MainActor [weak self] in
+        guard refreshTask == nil else { return }
+        refreshTask = Task { @MainActor [weak self] in
+            self?.refreshTask = nil
             self?.refreshSuggestions()
         }
     }
@@ -326,9 +328,13 @@ final class SnippetExpansionController {
             openingTask = nil
             openingCaretRect = nil
         }
+        var anchorRect = anchorResolution.rect
+        if anchorResolution.strategy.isCaret, sessionAnchorStrategy?.isCaret == true, let sessionAnchorRect {
+            anchorRect = SnippetExpansionPolicy.steadyCaretAnchor(anchorRect, holding: sessionAnchorRect)
+        }
         if anchorResolution.strategy != .screenCenter && anchorResolution.strategy != .pointer
             && anchorResolution.strategy != .cachedPosition {
-            sessionAnchorRect = anchorResolution.rect
+            sessionAnchorRect = anchorRect
             sessionAnchorStrategy = anchorResolution.strategy
         }
         logAnchorResolutionIfNeeded(anchorResolution)
@@ -336,7 +342,7 @@ final class SnippetExpansionController {
         suggestionWindowController.show(
             suggestions: suggestions,
             selectedIndex: selectedIndex,
-            anchorRect: anchorResolution.rect,
+            anchorRect: anchorRect,
             anchorStrategy: anchorResolution.strategy
         )
     }
@@ -938,15 +944,17 @@ final class SnippetExpansionController {
                 refreshObservedElements()
                 registerFocusedWindowNotifications()
                 registerFocusedElementNotifications()
-            case kAXMovedNotification, kAXResizedNotification, kAXValueChangedNotification, kAXSelectedTextChangedNotification:
-                refreshObservedElements()
+            case kAXMovedNotification, kAXResizedNotification:
+                sessionAnchorRect = nil
+                sessionAnchorStrategy = nil
             default:
-                refreshObservedElements()
+                break
             }
 
-            let notificationDescription = notification
-            let role = stringAttribute(kAXRoleAttribute as CFString, for: element) ?? "unknown"
-            logObserver("Received \(notificationDescription) role=\(role)")
+            if Diagnostics.enabled {
+                let role = stringAttribute(kAXRoleAttribute as CFString, for: element) ?? "unknown"
+                logObserver("Received \(notification) role=\(role)")
+            }
             refreshSuggestionsAsync()
         }
     }
@@ -1232,6 +1240,7 @@ private final class SnippetSuggestionWindowController: NSWindowController {
     private let onActivateSuggestion: (Int) -> Void
     private let onHoverSuggestion: (Int) -> Void
     private let overlay = SnippetBackdropController()
+    private var shownWidth: CGFloat = 0
 
     init(
         metrics: @escaping () -> InterfaceMetrics,
@@ -1273,8 +1282,9 @@ private final class SnippetSuggestionWindowController: NSWindowController {
             ?? NSScreen.main ?? NSScreen.screens.first
         guard let screen else { return }
         let visibleFrame = screen.visibleFrame.insetBy(dx: metrics.spacing.md, dy: metrics.spacing.md)
+        shownWidth = max(shownWidth, popupWidth(for: suggestions, metrics: metrics))
         let size = CGSize(
-            width: min(popupWidth(for: suggestions, metrics: metrics), visibleFrame.width),
+            width: min(shownWidth, visibleFrame.width),
             height: min(CGFloat(min(Theme.Size.snippetVisibleRows, suggestions.count)) * metrics.size.snippetRowHeight
                 + metrics.spacing.sm * 2, visibleFrame.height))
         let origin = SnippetExpansionPolicy.popupOrigin(
@@ -1310,6 +1320,7 @@ private final class SnippetSuggestionWindowController: NSWindowController {
     }
 
     func hide() {
+        shownWidth = 0
         window?.orderOut(nil)
         overlay.hide()
     }
@@ -1436,6 +1447,7 @@ private extension String {
 @MainActor
 private final class SnippetBackdropController {
     private var window: SnippetPanel?
+    private var hostingView: NSHostingView<SnippetBackdropView>?
     private var hideTask: Task<Void, Never>?
 
     func show(on screen: NSScreen, popupFrame: CGRect) {
@@ -1459,10 +1471,15 @@ private final class SnippetBackdropController {
         let focus = UnitPoint(
             x: (popupFrame.midX - screen.frame.minX) / screen.frame.width,
             y: (screen.frame.maxY - popupFrame.midY) / screen.frame.height)
-        let hosting = NSHostingView(rootView: SnippetBackdropView(focus: focus))
-        hosting.sizingOptions = []
-        panel.contentView = hosting
-        panel.setFrame(screen.frame, display: true)
+        if let hostingView {
+            if hostingView.rootView.focus != focus { hostingView.rootView = SnippetBackdropView(focus: focus) }
+        } else {
+            let hosting = NSHostingView(rootView: SnippetBackdropView(focus: focus))
+            hosting.sizingOptions = []
+            panel.contentView = hosting
+            hostingView = hosting
+        }
+        if panel.frame != screen.frame { panel.setFrame(screen.frame, display: true) }
         if !panel.isVisible { panel.alphaValue = 0 }
         panel.orderFrontRegardless()
         setOpacity(1, on: panel)

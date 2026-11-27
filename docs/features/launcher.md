@@ -829,15 +829,19 @@ navigation key leaves the text literal; Return on an empty draft passes through.
 The completing keystroke is consumed synchronously. When the focused AX value is readable, the
 forwarded trigger must end it, or the replacement stops instead of editing the wrong text; text-marker
 editors skip that check. Tagged backspaces then delete the forwarded trigger and one Command-V pastes
-the snippet from the clipboard, lent for 400 ms and restored afterwards. Keys typed meanwhile are
-buffered and replayed. A paste that cannot start logs `Snippet paste skipped`. When the lease ends and the
-focused AX value shows the trigger gone but nothing inserted, the snippet is typed as Unicode key events
+the snippet from the clipboard, lent for up to 400 ms and restored afterwards. Keys typed meanwhile are
+buffered and replayed. The lease ends early, polled every 10 ms, once the focused AX value reads as the
+trigger replaced by the snippet. A paste that cannot start logs `Snippet paste skipped`. When the lease
+ends and the focused AX value shows the trigger gone but nothing inserted, the snippet is typed as Unicode key events
 instead and `Snippet paste lost, typed instead` is logged; Chromium form fields sometimes drop the paste.
 
 Placement is re-read on every query refresh: range caret bounds, text-marker caret bounds, focused
-text element's leading edge, then focused window. A previously resolved position remains a stable
-fallback if those reads fail, followed by the pointer and finally screen centre. AX global coordinates
-flip around the primary screen's height, including on displays above or taller than it. The popup
+text element's leading edge, then focused window. While the caret advances along the same line, the
+popup holds the caret position it first opened at, and its width only grows until it hides. Keystrokes
+and AX notifications coalesce into one pending refresh; arrow keys only move the selection. A previously
+resolved position remains a stable fallback if those reads fail, followed by the pointer and finally
+screen centre. AX global coordinates flip around the primary screen's height, including on displays
+above or taller than it. The popup
 clamps to the anchor screen's visible frame and flips above the anchor when needed.
 
 Both windows are non-activating and never become key. A fallback position also shows a separate

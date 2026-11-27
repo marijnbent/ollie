@@ -22,13 +22,14 @@ enum TextReplacementPolicy {
         return replacementRange
     }
 
-    /// What a field holds when the trigger was deleted and the paste never arrived.
-    static func valueWithoutTrigger(_ trigger: String, in value: String, selectedRange: NSRange) -> String? {
+    static func value(
+        replacingTrigger trigger: String, with text: String, in value: String, selectedRange: NSRange
+    ) -> String? {
         guard let replacementRange = triggerRange(trigger, in: value, selectedRange: selectedRange),
               let range = Range(replacementRange, in: value) else { return nil }
-        var remaining = value
-        remaining.removeSubrange(range)
-        return remaining
+        var replaced = value
+        replaced.replaceSubrange(range, with: text)
+        return replaced
     }
 
     /// Chromium answers `.success` and applies nothing, so the value has to read back as we wrote it.
@@ -592,8 +593,12 @@ final class TextInjector {
               let lease = TemporaryPasteboardLease.begin(text: text, pasteboard: pasteboard, prepared: prepared)
         else { return false }
         activePasteboardLease = lease
-        let valueIfPasteIsLost = Self.focusedText(in: targetApp).flatMap {
-            TextReplacementPolicy.valueWithoutTrigger(trigger, in: $0.value, selectedRange: $0.selectedRange)
+        let before = Self.focusedText(in: targetApp)
+        let valueIfPasteIsLost = before.flatMap {
+            TextReplacementPolicy.value(replacingTrigger: trigger, with: "", in: $0.value, selectedRange: $0.selectedRange)
+        }
+        let valueOncePasted = before.flatMap {
+            TextReplacementPolicy.value(replacingTrigger: trigger, with: text, in: $0.value, selectedRange: $0.selectedRange)
         }
         deliveryQueue.enqueue { [weak self] in
             guard let self else {
@@ -601,7 +606,7 @@ final class TextInjector {
                 onFinished()
                 return
             }
-            _ = await wait(for: inlinePasteDelay)
+            await waitForInlinePaste(showing: valueOncePasted, in: targetApp)
             finish(lease)
             // Chromium form fields sometimes drop the ⌘V after the trigger is deleted.
             if !text.isEmpty, let valueIfPasteIsLost,
@@ -614,6 +619,18 @@ final class TextInjector {
         for event in events { postEvent(event) }
         return true
     }
+
+    /// Held typing resumes as soon as the field shows the paste, instead of after the full lease.
+    private func waitForInlinePaste(showing expectedValue: String?, in targetApp: NSRunningApplication?) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + inlinePasteDelay
+        while clock.now < deadline {
+            guard await wait(for: min(Self.inlinePastePollInterval, deadline - clock.now)) else { return }
+            if let expectedValue, Self.focusedText(in: targetApp)?.value == expectedValue { return }
+        }
+    }
+
+    private static let inlinePastePollInterval = Duration.milliseconds(10)
 
     private static func focusedText(
         in targetApp: NSRunningApplication?

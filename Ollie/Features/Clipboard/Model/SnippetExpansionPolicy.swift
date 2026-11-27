@@ -41,6 +41,12 @@ enum SnippetExpansionPolicy {
         return rect
     }
 
+    /// Typing moves the caret right along its line; the popup stays where the query began.
+    static func steadyCaretAnchor(_ caret: CGRect, holding held: CGRect) -> CGRect {
+        let sameLine = abs(caret.midY - held.midY) < max(held.height, 1) / 2
+        return sameLine && caret.minX >= held.minX ? held : caret
+    }
+
     static func popupOrigin(
         anchor: CGRect, size: CGSize, visibleFrame: CGRect, centered: Bool, gap: CGFloat
     ) -> CGPoint {

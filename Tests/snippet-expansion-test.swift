@@ -212,6 +212,13 @@ struct SnippetExpansionTests {
             visibleFrame: visible, centered: false, gap: 8)
         check("popup flips above and clamps on secondary", origin == CGPoint(x: -580, y: 938))
         check("popup fits visible frame", visible.contains(CGRect(origin: origin, size: size)))
+        let held = CGRect(x: 100, y: 400, width: 1, height: 18)
+        check("typing along the line keeps the popup still", SnippetExpansionPolicy.steadyCaretAnchor(
+            CGRect(x: 140, y: 401, width: 1, height: 18), holding: held) == held)
+        check("a wrapped line moves the popup", SnippetExpansionPolicy.steadyCaretAnchor(
+            CGRect(x: 20, y: 380, width: 1, height: 18), holding: held).minX == 20)
+        check("a caret left of the anchor moves the popup", SnippetExpansionPolicy.steadyCaretAnchor(
+            CGRect(x: 90, y: 400, width: 1, height: 18), holding: held).minX == 90)
         controller.stop()
         check("usage counts expansions once", store.exactTriggerMatch(for: "fi")?.usageCount == 2)
 
