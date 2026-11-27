@@ -350,6 +350,9 @@ enum Theme {
         /// How a borderless surface arrives and leaves; the exit is shorter, so it feels quick.
         static let enter: TimeInterval = 0.18
         static let exit: TimeInterval = 0.12
+        /// The inline snippet popup keeps pace with typing, so it arrives and resizes faster.
+        static let snippetEnter: TimeInterval = 0.10
+        static let snippetResize: TimeInterval = 0.14
         /// A dialog moves with its launcher dimming; its fade-in is a shorter sub-beat.
         static let dialogEnter: TimeInterval = 0.12
         static let dialogExit: TimeInterval = 0.10
@@ -377,6 +380,13 @@ enum Theme {
     enum RoomMotion {
         /// Quick to leave, long to settle, so a card reads as the window it is about to become.
         static let glide = Animation.timingCurve(0.2, 0, 0, 1, duration: Theme.Duration.roomGlide)
+    }
+
+    /// One curve for the snippet popup's frame and its rows, so they shrink as one surface.
+    @MainActor
+    enum SnippetMotion {
+        static let resizeTiming = CAMediaTimingFunction(controlPoints: 0.2, 0.7, 0.2, 1)
+        static let resize = Animation.timingCurve(0.2, 0.7, 0.2, 1, duration: Theme.Duration.snippetResize)
     }
 
     enum DialogMotion {

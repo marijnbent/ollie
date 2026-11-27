@@ -417,6 +417,7 @@ final class SnippetExpansionController {
     }
 
     private func startSession() {
+        suggestionWindowController.dismissNow()
         activeQuery = ""
         suggestions = makeSuggestions(for: "")
         selectedIndex = 0
@@ -1241,6 +1242,8 @@ private final class SnippetSuggestionWindowController: NSWindowController {
     private let onHoverSuggestion: (Int) -> Void
     private let overlay = SnippetBackdropController()
     private var shownWidth: CGFloat = 0
+    private var isShown = false
+    private var hideTask: Task<Void, Never>?
 
     init(
         metrics: @escaping () -> InterfaceMetrics,
@@ -1271,7 +1274,7 @@ private final class SnippetSuggestionWindowController: NSWindowController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    var isVisible: Bool { window?.isVisible == true }
+    var isVisible: Bool { isShown }
 
     func show(
         suggestions: [SnippetSuggestion], selectedIndex: Int, anchorRect: CGRect, anchorStrategy: AnchorStrategy
@@ -1290,13 +1293,44 @@ private final class SnippetSuggestionWindowController: NSWindowController {
         let origin = SnippetExpansionPolicy.popupOrigin(
             anchor: anchorRect, size: size, visibleFrame: visibleFrame,
             centered: anchorStrategy == .screenCenter, gap: metrics.spacing.md)
-        window?.setFrame(CGRect(origin: origin, size: size), display: true)
+        let frame = CGRect(origin: origin, size: size)
+        if let window { present(window, at: frame) }
         if anchorStrategy.isCaret {
             overlay.hide()
         } else {
-            overlay.show(on: screen, popupFrame: CGRect(origin: origin, size: size))
+            overlay.show(on: screen, popupFrame: frame)
         }
-        window?.orderFrontRegardless()
+    }
+
+    /// A first show fades in where it lands; later shows glide, so a shrinking list never snaps.
+    private func present(_ window: NSWindow, at frame: CGRect) {
+        hideTask?.cancel()
+        hideTask = nil
+        window.ignoresMouseEvents = false
+        let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if !isShown {
+            isShown = true
+            window.setFrame(frame, display: true)
+            window.alphaValue = reducesMotion ? 1 : (window.isVisible ? window.alphaValue : 0)
+            window.orderFrontRegardless()
+            guard !reducesMotion else { return }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = Theme.Duration.snippetEnter
+                window.animator().alphaValue = 1
+            }
+            return
+        }
+        window.orderFrontRegardless()
+        guard window.frame != frame else { return }
+        guard !reducesMotion else {
+            window.setFrame(frame, display: true)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Theme.Duration.snippetResize
+            context.timingFunction = Theme.SnippetMotion.resizeTiming
+            window.animator().setFrame(frame, display: true)
+        }
     }
 
     private func popupWidth(for suggestions: [SnippetSuggestion], metrics: InterfaceMetrics) -> CGFloat {
@@ -1321,8 +1355,32 @@ private final class SnippetSuggestionWindowController: NSWindowController {
 
     func hide() {
         shownWidth = 0
-        window?.orderOut(nil)
         overlay.hide()
+        guard isShown, let window else { return }
+        isShown = false
+        window.ignoresMouseEvents = true
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            window.orderOut(nil)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Theme.Duration.exit
+            window.animator().alphaValue = 0
+        }
+        hideTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(Theme.Duration.exit)) } catch { return }
+            guard let self, !isShown else { return }
+            window.orderOut(nil)
+            hideTask = nil
+        }
+    }
+
+    /// A new session must not open beside the ghost of the last one.
+    func dismissNow() {
+        hide()
+        hideTask?.cancel()
+        hideTask = nil
+        window?.orderOut(nil)
     }
 }
 
@@ -1376,6 +1434,7 @@ private struct SnippetSuggestionListView: View {
     let metrics: InterfaceMetrics
     let onActivateSuggestion: (Int) -> Void
     let onHoverSuggestion: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -1385,6 +1444,7 @@ private struct SnippetSuggestionListView: View {
                         suggestionRow(suggestion, index: index)
                     }
                 }
+                .animation(reduceMotion ? nil : Theme.SnippetMotion.resize, value: suggestions.map(\.id))
             }
             .scrollIndicators(.hidden)
             .onChange(of: selectedIndex) {

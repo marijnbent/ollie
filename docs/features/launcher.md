@@ -811,7 +811,10 @@ single-line content excerpt in secondary ink. The selected row uses the window s
 selection colours and `snippetSelection` (4) corners. Outer padding is `sm` (6), row horizontal
 padding and the text gap are `md` (8), and the panel uses `menuPanel` (16) corners. Height follows the
 actual row count up to `snippetVisibleRows` (6); remaining matches scroll with keyboard selection.
-There is no separate preview or footer.
+There is no separate preview or footer. The popup fades in over `snippetEnter` (0.10 s) and out over
+`exit`; while open, its frame and rows glide together over `snippetResize` (0.14 s) on
+`Theme.SnippetMotion`, so a narrowing query shrinks it instead of snapping. A new `>` dismisses a
+fading popup at once. Reduce Motion removes all of it.
 
 Hover or arrow keys select; click or Tab inserts the selected snippet. Return inserts for a typed
 query, or after arrow navigation on an empty query. A bare `>` followed by Return passes through

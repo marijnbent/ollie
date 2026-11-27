@@ -226,6 +226,14 @@ struct SnippetExpansionTests {
             NSApp.windows.first { $0.identifier?.rawValue == "snippet-suggestions" }
         }
 
+        func popupHides() -> Bool {
+            let deadline = Date().addingTimeInterval(1)
+            while popup()?.isVisible == true, Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+            }
+            return popup()?.isVisible != true
+        }
+
         func waitForPopup() {
             let deadline = Date().addingTimeInterval(1)
             while popup()?.isVisible != true, Date() < deadline {
@@ -246,13 +254,13 @@ struct SnippetExpansionTests {
             $0.trigger == "long"
         }! < ranked.firstIndex { $0.trigger == "p" }!)
         check("empty query Return passes through without navigation", !type("\r", keyCode: 36))
-        check("Return ends the empty session", popup()?.isVisible == false)
+        check("Return ends the empty session", popupHides())
         type(" ")
         type(">")
         let beforeTab = String(editor.string.dropLast())
         check("Tab accepts the top empty-query suggestion", type("\t", keyCode: 48))
         check("Tab inserts the highest-ranked snippet", editor.string == beforeTab + ranked[0].content)
-        check("Tab hides the popup", popup()?.isVisible == false)
+        check("Tab hides the popup", popupHides())
 
         type(" ")
         type(">")
@@ -268,12 +276,12 @@ struct SnippetExpansionTests {
         type(">")
         check("Escape dismisses the empty-query list", type("", keyCode: 53))
         RunLoop.main.run(until: Date().addingTimeInterval(0.08))
-        check("Escape cancels the pending display", popup()?.isVisible == false)
+        check("Escape cancels the pending display", popupHides())
         check("Return after Escape passes through", !type("\r", keyCode: 36))
         type(" ")
         type(">")
         check("deleting the bare prefix passes through", !type("\u{8}", keyCode: 51))
-        check("deleting the bare prefix hides suggestions", popup()?.isVisible == false)
+        check("deleting the bare prefix hides suggestions", popupHides())
         check("Tab after deleting the prefix passes through", !type("\t", keyCode: 48))
 
         for index in 0..<8 {
@@ -304,7 +312,7 @@ struct SnippetExpansionTests {
         type(">")
         controller.stop()
         RunLoop.main.run(until: Date().addingTimeInterval(0.08))
-        check("stop cancels the pending display", popup()?.isVisible == false)
+        check("stop cancels the pending display", popupHides())
 
         editor.string = ""
         editor.setSelectedRange(NSRange(location: 0, length: 0))
