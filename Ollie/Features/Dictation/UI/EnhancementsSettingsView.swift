@@ -157,50 +157,40 @@ struct EnhancementsSettingsView: View {
                         }
                     }
 
-                    ForEach(Array(shortcutBinding.wrappedValue.appPromptOverrides.indices), id: \.self) { index in
-                        HStack(alignment: .center, spacing: Theme.Spacing.xl) {
-                            BundleIconView(
-                                bundleIdentifier: shortcutBinding.wrappedValue.appPromptOverrides[index].appBundleIdentifier,
-                                bundleURL: nil,
-                                size: SettingsListMetrics.iconSize
-                            )
-
-                            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                                Text(shortcutBinding.wrappedValue.appPromptOverrides[index].appDisplayName)
-                                    .font(.body)
-                                Text(shortcutBinding.wrappedValue.appPromptOverrides[index].appBundleIdentifier)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer(minLength: 8)
-
-                            Picker(
-                                "Prompt",
-                                selection: Binding(
-                                    get: { shortcutBinding.wrappedValue.appPromptOverrides[index].promptID },
-                                    set: { newValue in
-                                        var updated = shortcutBinding.wrappedValue
-                                        updated.appPromptOverrides[index].promptID = newValue
-                                        shortcutBinding.wrappedValue = updated
-                                    }
+                    ForEach(shortcut.appPromptOverrides) { appOverride in
+                        if let overrideBinding = shortcutBinding.appPromptOverrides.dictationElement(id: appOverride.id) {
+                            HStack(alignment: .center, spacing: Theme.Spacing.xl) {
+                                BundleIconView(
+                                    bundleIdentifier: appOverride.appBundleIdentifier,
+                                    bundleURL: nil,
+                                    size: SettingsListMetrics.iconSize
                                 )
-                            ) {
-                                ForEach(viewModel.prompts) { prompt in
-                                    Text(prompt.displayName).tag(prompt.id)
+
+                                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                                    Text(appOverride.appDisplayName)
+                                        .font(.body)
+                                    Text(appOverride.appBundleIdentifier)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+
+                                Spacer(minLength: 8)
+
+                                Picker("Prompt", selection: overrideBinding.promptID) {
+                                    ForEach(viewModel.prompts) { prompt in
+                                        Text(prompt.displayName).tag(prompt.id)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .frame(width: 200)
+                                .labelsHidden()
+
+                                SettingsRemoveButton(label: "Remove app prompt") {
+                                    shortcutBinding.wrappedValue.appPromptOverrides.removeAll { $0.id == appOverride.id }
                                 }
                             }
-                            .pickerStyle(.menu)
-                            .frame(width: 200)
-                            .labelsHidden()
-
-                            SettingsRemoveButton(label: "Remove app prompt") {
-                                var updated = shortcutBinding.wrappedValue
-                                updated.appPromptOverrides.remove(at: index)
-                                shortcutBinding.wrappedValue = updated
-                            }
+                            .padding(.vertical, 2)
                         }
-                        .padding(.vertical, 2)
                     }
 
                     Button("Add App…") {

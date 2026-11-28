@@ -251,13 +251,7 @@ final class DictationShortcutsController {
     var canAddShortcut: Bool { settingsStore.shortcuts.count < ShortcutKey.allCases.count }
 
     func binding(forShortcutID shortcutID: UUID) -> Binding<ShortcutConfig>? {
-        guard let index = settingsStore.shortcuts.firstIndex(where: { $0.id == shortcutID }) else {
-            return nil
-        }
-        return Binding(
-            get: { self.settingsStore.shortcuts[index] },
-            set: { self.settingsStore.shortcuts[index] = $0 }
-        )
+        Bindable(settingsStore).shortcuts.dictationElement(id: shortcutID)
     }
 
     func usedKeys(excluding shortcutID: UUID) -> Set<ShortcutKey> {
@@ -298,24 +292,11 @@ final class DictationEnhancementsController {
     }
 
     func bindingForPromptID(_ promptID: UUID) -> Binding<PromptConfig>? {
-        guard let prompt = settingsStore.prompts.first(where: { $0.id == promptID }) else { return nil }
-        return Binding(
-            get: { self.settingsStore.prompts.first(where: { $0.id == promptID }) ?? prompt },
-            set: { updated in
-                guard let index = self.settingsStore.prompts.firstIndex(where: { $0.id == promptID }) else { return }
-                self.settingsStore.prompts[index] = updated
-            }
-        )
+        Bindable(settingsStore).prompts.dictationElement(id: promptID)
     }
 
     func bindingForShortcutID(_ shortcutID: UUID) -> Binding<ShortcutConfig>? {
-        guard let index = settingsStore.shortcuts.firstIndex(where: { $0.id == shortcutID }) else {
-            return nil
-        }
-        return Binding(
-            get: { self.settingsStore.shortcuts[index] },
-            set: { self.settingsStore.shortcuts[index] = $0 }
-        )
+        Bindable(settingsStore).shortcuts.dictationElement(id: shortcutID)
     }
 
     func addPrompt() -> PromptConfig {

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 func assertEqual<T: Equatable>(_ first: T, _ second: T, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) { precondition(first == second, "\(message): \(first) != \(second)", file: file, line: line) }
 func assertTrue(_ value: Bool, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) { precondition(value, message, file: file, line: line) }
@@ -26,6 +27,7 @@ private final class HistoryFixture: TranscriptHistoryPersisting, @unchecked Send
 
 @main @MainActor struct OllieDictationTests {
     static func main() async throws {
+        try shortcutBindingsAfterRemoval()
         try mercuryRequests()
         try await FileTranscriptionTests.run()
         await PasteRuntimeTests().testHandOffPreservesHistoryWithoutTouchingClipboard()
@@ -60,6 +62,24 @@ private final class HistoryFixture: TranscriptHistoryPersisting, @unchecked Send
         menuHistory()
         try await historyPersistence()
         print("PASS: dictation runtime, awaited shutdown, clipboard ownership and history retry scenarios")
+    }
+
+    private static func shortcutBindingsAfterRemoval() throws {
+        let first = ShortcutConfig(id: UUID(), key: .fn, mode: .both)
+        let second = ShortcutConfig(id: UUID(), key: .rightOption, mode: .both)
+        var shortcuts = [first, second]
+        let list = Binding(get: { shortcuts }, set: { shortcuts = $0 })
+        let removed = try unwrap(list.dictationElement(id: first.id))
+        let remaining = try unwrap(list.dictationElement(id: second.id))
+
+        shortcuts.removeFirst()
+        assertEqual(removed.key.wrappedValue, .fn)
+        removed.mode.wrappedValue = .click
+        assertEqual(shortcuts, [second])
+        assertNil(list.dictationElement(id: first.id))
+        assertEqual(remaining.key.wrappedValue, .rightOption)
+        remaining.mode.wrappedValue = .hold
+        assertEqual(shortcuts.first?.mode, .hold)
     }
 
     private static func menuHistory() {

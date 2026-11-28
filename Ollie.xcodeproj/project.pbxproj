@@ -104,6 +104,7 @@
 		180EF1485033743C259B7479 /* FeatureAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 861B974FE623E7F23EC20D3F /* FeatureAccess.swift */; };
 		1824ABB6CB8A42EE21E468EB /* QuickActionPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA10B06BE3C6A42D2583281 /* QuickActionPanel.swift */; };
 		182CF45D13BF5BCA10EEEB83 /* ExtensionMenuBarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9812D62E78AC748FEA8E71F2 /* ExtensionMenuBarHost.swift */; };
+		184DB28ED67AEA9238CB428F /* DictationSettingsBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = B190FB641C6B8FBCF644D9AD /* DictationSettingsBinding.swift */; };
 		18A4709E84E6E8AB28A47D51 /* SoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB65C19FB40C9C5E37328B32 /* SoundEngine.swift */; };
 		18FC3554C19DCB998077C6B6 /* ExtensionAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2665111CB5D1EB76E7EC96C8 /* ExtensionAppearance.swift */; };
 		1909C30FB55FAEEB3E47FC21 /* SettingsFileBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E6F440449E159F0AB49E791 /* SettingsFileBinding.swift */; };
@@ -1496,6 +1497,7 @@
 		B0CDC7729840C83BBE5DBB1A /* OpenRouterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRouterClient.swift; sourceTree = "<group>"; };
 		B142DDCE73DF34C8A77B7777 /* QuicklinkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuicklinkStore.swift; sourceTree = "<group>"; };
 		B1900CF5D980BDCA3071E051 /* PalettePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PalettePanel.swift; sourceTree = "<group>"; };
+		B190FB641C6B8FBCF644D9AD /* DictationSettingsBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSettingsBinding.swift; sourceTree = "<group>"; };
 		B1BD8C232C78C81EA9C5CE28 /* ModifierKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierKey.swift; sourceTree = "<group>"; };
 		B1EAAB301AE48C47E584E51C /* DictationHTTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationHTTP.swift; sourceTree = "<group>"; };
 		B1EEE2A7863EDE93E2A8F5F7 /* MarkdownTableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTableView.swift; sourceTree = "<group>"; };
@@ -2322,6 +2324,7 @@
 				21739A1E86CC23966F4D0FF9 /* DictationAppPickerState.swift */,
 				F93A695086FB2A6C4267EC7C /* DictationGeneralSettingsView.swift */,
 				0F5388933334128CF25B29C8 /* DictationMenuSection.swift */,
+				B190FB641C6B8FBCF644D9AD /* DictationSettingsBinding.swift */,
 				4A010AFA0574D8FD9EB9ABDF /* DictationWindowCoordinator.swift */,
 				6E6CD383826DF22C32A60302 /* EnhancementsSettingsView.swift */,
 				E2ACDB94EC618A4A9898879C /* FileTranscriptionController.swift */,
@@ -4242,6 +4245,7 @@
 				46F371C926D016A028A8A919 /* DictationPreferences.swift in Sources */,
 				867C18978DC2F7F2E52859AB /* DictationRuntimeCoordinator.swift in Sources */,
 				99F3CBE200EA6EE6F8C59F7A /* DictationSessionState.swift in Sources */,
+				184DB28ED67AEA9238CB428F /* DictationSettingsBinding.swift in Sources */,
 				D423679D77D23AF911A0BBFB /* DictationSettingsStore.swift in Sources */,
 				A2EA093B3F309E398667D2C4 /* DictationSettingsView.swift in Sources */,
 				4E45F967DC46F7321E9AE2E2 /* DictationWindowCoordinator.swift in Sources */,
@@ -4921,7 +4925,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 62;
+				CURRENT_PROJECT_VERSION = 63;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = X44F5HTS6P;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -5008,7 +5012,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 62;
+				CURRENT_PROJECT_VERSION = 63;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEPLOYMENT_POSTPROCESSING = YES;
