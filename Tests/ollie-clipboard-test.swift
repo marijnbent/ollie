@@ -24,6 +24,13 @@ struct OllieClipboardTests {
         let reopened = ClipboardStore(storageDirectory: directory)
         await reopened.load()
         check("latest snapshot survives reopen", reopened.items == [captured.0])
+        let history = directory.appendingPathComponent("history.json")
+        func historyFileNumber() throws -> NSNumber? {
+            try FileManager.default.attributesOfItem(atPath: history.path)[.systemFileNumber] as? NSNumber
+        }
+        let savedFile = try historyFileNumber()
+        check("clean history flushes", await reopened.flush())
+        check("clean flush preserves the saved file", try savedFile != nil && historyFileNumber() == savedFile)
         check("full text paste preserves every byte", try await reopened.storage.loadActionText(for: captured.0) == text)
         check("search sees beyond preview", reopened.storage.search(reopened.items, normalizedQuery: "last-needle")?.matches.count == 1)
         reopened.delete(captured.0)
@@ -83,7 +90,6 @@ struct OllieClipboardTests {
         for _ in 0..<100 where session.isSearching { try await Task.sleep(for: .milliseconds(10)) }
         check("OCR refresh replaces searchable text", session.items.isEmpty)
 
-        let history = directory.appendingPathComponent("history.json")
         try FileManager.default.removeItem(at: history)
         try FileManager.default.createDirectory(at: history, withIntermediateDirectories: true)
         reopened.add(.text("retry me", timestamp: Date()))

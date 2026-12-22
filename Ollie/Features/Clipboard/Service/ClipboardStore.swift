@@ -37,7 +37,7 @@ final class ClipboardStore {
 
     func flush() async -> Bool {
         guard isLoaded else { return false }
-        scheduleHistorySave(items)
+        if saveTask == nil, let pendingSnapshot { scheduleHistorySave(pendingSnapshot) }
         await saveTask?.value
         return pendingSnapshot == nil && error == nil
     }

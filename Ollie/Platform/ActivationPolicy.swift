@@ -3,6 +3,18 @@ import AppKit
 /// Keyed by window identity, not a count: a repeated open or close can't strand the Dock icon.
 @MainActor
 final class ActivationPolicy {
+    enum QuitAction {
+        case keepRunning, closeWindows, terminate
+    }
+
+    static func quitAction(senderBundleID: String?, hasOpenWindows: Bool) -> QuitAction {
+        switch senderBundleID {
+        case "com.stonerl.Thaw": .keepRunning
+        case "com.apple.dock" where hasOpenWindows: .closeWindows
+        default: .terminate
+        }
+    }
+
     private var openWindows: Set<ObjectIdentifier> = []
 
     var hasOpenWindows: Bool { !openWindows.isEmpty }

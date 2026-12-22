@@ -118,6 +118,11 @@ SwiftUI-backed AppKit panel. The status item stays available when the launcher i
 The unified feature coordinators also belong to `AppCore`; see [Ollie](ollie.md).
 Extension menu extras remain owned by `ExtensionManager`.
 
+Ollie declines quit requests from Thaw, which restarts menu bar apps to change icon spacing.
+Thaw stops waiting after five seconds and can leave a slow app closed. Ollie keeps running and
+picks up the new spacing on its next launch. Quitting from the Dock closes tracked windows if
+any are open. Other quit requests go through the normal save and shutdown sequence.
+
 - **Command palette** — a borderless floating `NSPanel` (`Palette/PalettePanel.swift`) hosting SwiftUI
   via `NSHostingView`, managed by `PaletteWindowController`. It toggles between a compact bar and the
   full launcher by resizing the window. The controller **solely** owns the frame, resolved once per show

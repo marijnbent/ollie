@@ -27,11 +27,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // The Dock icon only stands for the open windows, so its Quit closes them, not the agent.
         let activation = AppCore.shared.activationPolicy
-        if isQuitFromDock, activation.hasOpenWindows {
+        switch ActivationPolicy.quitAction(senderBundleID: quitSenderBundleID, hasOpenWindows: activation.hasOpenWindows) {
+        case .keepRunning:
+            return .terminateCancel
+        case .closeWindows:
             activation.closeAll()
             return .terminateCancel
+        case .terminate:
+            break
         }
         guard !terminationRequestInFlight else { return .terminateLater }
         terminationRequestInFlight = true
@@ -54,11 +58,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// ⌘Q and the menu-bar item call `terminate` directly; only an Apple Event names a sender.
-    private var isQuitFromDock: Bool {
+    private var quitSenderBundleID: String? {
         guard let event = NSAppleEventManager.shared().currentAppleEvent,
             event.eventClass == kCoreEventClass, event.eventID == kAEQuitApplication,
             let pid = event.attributeDescriptor(forKeyword: keySenderPIDAttr)?.int32Value
-        else { return false }
-        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock"
+        else { return nil }
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
     }
 }

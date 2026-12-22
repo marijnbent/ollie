@@ -136,6 +136,7 @@ run launcher-apps-test     $L/SearchRelevance.swift $L/ScriptRomanization.swift 
 run ranking-test           $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/LauncherRankingStore.swift
 run scopes-test            $L/SearchScopes.swift
+run activation-policy-test -parse-as-library Ollie/Platform/ActivationPolicy.swift
 run app-name-test          Ollie/Platform/AppDisplayName.swift \
                            Ollie/Platform/BundleLocalization.swift \
                            $L/SearchRelevance.swift
